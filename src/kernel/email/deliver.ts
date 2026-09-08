@@ -18,6 +18,18 @@ function listUnsubscribeHeaders(unsubscribeUrl: string): Record<string, string> 
   };
 }
 
+function createUnsubscribeUrl(
+  deps: DeliverToRecipientsDeps,
+  category: MessageCategory,
+  email: string,
+): string {
+  const token = generateUnsubscribeToken(email, deps.sessionSecret);
+  deps.db.insert(unsubscribes).values({
+    token, email, createdAt: new Date(), category,
+  }).run();
+  return `${deps.appUrl}/api/unsubscribe?token=${token}`;
+}
+
 export interface DeliverToRecipientsDeps {
   db: Db;
   provider: EmailProvider;
@@ -35,7 +47,7 @@ export type DeliverySendRow = { digestId: string } | { announcementId: string };
 
 /** Per-recipient links passed to `renderFor`: unsubscribe (one-shot, category-scoped) and preferences (reusable). */
 export interface DeliverUrls {
-  unsubscribeUrl: string;
+  unsubscribeUrl?: string;
   preferencesUrl: string;
 }
 
@@ -47,6 +59,8 @@ export interface DeliverToRecipientsArgs {
   replyTo?: string;
   /** Which message category this send belongs to. Recorded on the minted unsubscribe token. */
   category: MessageCategory;
+  /** Whether to mint an unsubscribe token and include RFC 8058 unsubscribe headers. */
+  includeUnsubscribe: boolean;
   /** Renders the per-recipient HTML given that recipient's unsubscribe/preferences URLs. */
   renderFor: (urls: DeliverUrls, recipient: DeliverRecipient) => string | Promise<string>;
   sendRow: DeliverySendRow;
@@ -210,16 +224,14 @@ export async function deliverToRecipients(
       continue;
     }
 
-    const tokenStr = generateUnsubscribeToken(recipient.email, deps.sessionSecret);
-    deps.db.insert(unsubscribes).values({
-      token: tokenStr, email: recipient.email, createdAt: new Date(), category: args.category,
-    }).run();
-    const unsubscribeUrl = `${deps.appUrl}/api/unsubscribe?token=${tokenStr}`;
+    const unsubscribeUrl = args.includeUnsubscribe
+      ? createUnsubscribeUrl(deps, args.category, recipient.email)
+      : undefined;
     const urls: DeliverUrls = {
-      unsubscribeUrl,
       preferencesUrl: preferencesUrl(deps.appUrl, recipient.email, deps.sessionSecret),
+      ...(unsubscribeUrl ? { unsubscribeUrl } : {}),
     };
-    const headers = listUnsubscribeHeaders(unsubscribeUrl);
+    const headers = unsubscribeUrl ? listUnsubscribeHeaders(unsubscribeUrl) : {};
 
     const subject = resolveSubject(args.subject, recipient);
 

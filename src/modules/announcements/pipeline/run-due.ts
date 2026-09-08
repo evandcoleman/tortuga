@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { and, asc, eq, lte } from 'drizzle-orm';
 
 import { createLogger } from '@/kernel/logging/logger';
-import { generateUnsubscribeToken } from '@/kernel/email/unsubscribe';
+import { preferencesUrl } from '@/kernel/email/preferences-token';
 import { selectDeliverableRecipients } from '@/kernel/email/deliver';
 
 import { announcements } from '../schema';
@@ -35,13 +35,12 @@ function errorMessage(err: unknown): string {
 type AnnouncementRow = { subject: string; body: string; recipientEmails: string };
 
 async function renderAnnouncementHtml(deps: SendAnnouncementDeps, row: AnnouncementRow): Promise<string> {
-  const placeholderUnsub = generateUnsubscribeToken(PLACEHOLDER_EMAIL, deps.sessionSecret);
-  const unsubscribeUrl = `${deps.appUrl}/api/unsubscribe?token=${placeholderUnsub}`;
+  const recipientPreferencesUrl = preferencesUrl(deps.appUrl, PLACEHOLDER_EMAIL, deps.sessionSecret);
   if (deps.renderEmail) {
     return deps.renderEmail(
       deps,
       { subject: row.subject, body: row.body, recipientEmails: JSON.parse(row.recipientEmails) },
-      unsubscribeUrl,
+      recipientPreferencesUrl,
     );
   }
   return render(
@@ -51,7 +50,7 @@ async function renderAnnouncementHtml(deps: SendAnnouncementDeps, row: Announcem
       appName: deps.config.from.name,
       themeId: deps.config.theme,
       appearance: deps.config.appearance,
-      unsubscribeUrl,
+      preferencesUrl: recipientPreferencesUrl,
     }),
   );
 }

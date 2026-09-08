@@ -5,7 +5,7 @@ import type { Theme } from './themes';
 export interface EmailShellProps {
   theme: Theme;
   appName: string;
-  /** Omitted for the web variant, which has no per-recipient unsubscribe link. */
+  /** Optional per-recipient unsubscribe link; service messages may omit it. */
   unsubscribeUrl?: string;
   /** Omitted for the web variant. Links to the recipient preferences page. */
   preferencesUrl?: string;
@@ -15,8 +15,7 @@ export interface EmailShellProps {
 
 /**
  * Outer wrapper shared by every outbound email: theme colours/fonts, the
- * Html/Head/Body/Container scaffold, and the mandatory unsubscribe line
- * (never removable, regardless of appearance settings).
+ * Html/Head/Body/Container scaffold, and recipient context/preferences links.
  */
 export function EmailShell({ theme, appName, unsubscribeUrl, preferencesUrl, previewText, children }: EmailShellProps) {
   const { palette, fonts } = theme;
@@ -48,7 +47,7 @@ export function EmailShell({ theme, appName, unsubscribeUrl, preferencesUrl, pre
         >
           {children}
 
-          {unsubscribeUrl ? (
+          {unsubscribeUrl || preferencesUrl ? (
             <Text
               style={{
                 margin: '6px 0 0',
@@ -60,15 +59,17 @@ export function EmailShell({ theme, appName, unsubscribeUrl, preferencesUrl, pre
             >
               You&apos;re receiving this because you have access to {appName}.
               <br />
-              <Link
-                href={unsubscribeUrl}
-                style={{ color: palette.muted, textDecoration: 'underline' }}
-              >
-                Unsubscribe
-              </Link>
+              {unsubscribeUrl ? (
+                <Link
+                  href={unsubscribeUrl}
+                  style={{ color: palette.muted, textDecoration: 'underline' }}
+                >
+                  Unsubscribe
+                </Link>
+              ) : null}
               {preferencesUrl ? (
                 <>
-                  {' · '}
+                  {unsubscribeUrl ? ' · ' : null}
                   <Link
                     href={preferencesUrl}
                     style={{ color: palette.muted, textDecoration: 'underline' }}

@@ -57,6 +57,7 @@ describe('deliverToRecipients', () => {
         renderFor,
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     expect(result).toEqual({ sent: 2, failed: 0, skippedAlreadySent: 0, firstFailureMessage: undefined });
@@ -88,6 +89,7 @@ describe('deliverToRecipients', () => {
         renderFor: async () => '<html>hi</html>',
         sendRow: { announcementId: 'ann-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     expect(result).toEqual({ sent: 1, failed: 1, skippedAlreadySent: 0, firstFailureMessage: 'bounced' });
@@ -119,6 +121,7 @@ describe('deliverToRecipients', () => {
         renderFor,
         sendRow: { announcementId: 'ann-1' },
         category: 'digest',
+        includeUnsubscribe: true,
         onRenderFailure: 'continue',
       },
     );
@@ -146,6 +149,7 @@ describe('deliverToRecipients', () => {
           renderFor,
           sendRow: { digestId: 'digest-1' },
           category: 'digest',
+          includeUnsubscribe: true,
           onRenderFailure: 'abort',
         },
       ),
@@ -169,11 +173,38 @@ describe('deliverToRecipients', () => {
         renderFor: async () => '<html>hi</html>',
         sendRow: { announcementId: 'ann-42' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     const [row] = db.select().from(sends).all();
     expect(row.announcementId).toBe('ann-42');
     expect(row.digestId).toBeNull();
+  });
+
+  it('omits unsubscribe URLs, headers, and token rows when unsubscribe is disabled', async () => {
+    const db = makeDb();
+    seedAnnouncement(db, 'ann-42');
+    const provider = fakeProvider();
+    const renderFor = vi.fn().mockResolvedValue('<html>hi</html>');
+    await deliverToRecipients(
+      { db, provider, appUrl: 'http://x', sessionSecret: 's'.repeat(32) },
+      {
+        recipients: [{ email: 'a@x.io', name: 'A' }],
+        subject: 'Hi',
+        from,
+        renderFor,
+        sendRow: { announcementId: 'ann-42' },
+        category: 'announcements',
+        includeUnsubscribe: false,
+      },
+    );
+
+    expect(renderFor).toHaveBeenCalledWith(
+      { preferencesUrl: expect.stringContaining('http://x/preferences?token=') },
+      { email: 'a@x.io', name: 'A' },
+    );
+    expect(provider.send).toHaveBeenCalledWith(expect.objectContaining({ headers: {} }));
+    expect(db.select().from(unsubscribes).all()).toHaveLength(0);
   });
 
   it('mints a per-recipient unsubscribe token and passes its URL to renderFor', async () => {
@@ -190,6 +221,7 @@ describe('deliverToRecipients', () => {
         renderFor,
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     const [row] = db.select().from(unsubscribes).all();
@@ -218,6 +250,7 @@ describe('deliverToRecipients', () => {
         renderFor: async () => '<html><body>body</body></html>',
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     expect(provider.send).toHaveBeenCalledWith({
@@ -246,6 +279,7 @@ describe('deliverToRecipients', () => {
         renderFor: async () => '<html>hi</html>',
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     expect(provider.send).toHaveBeenCalledWith(expect.objectContaining({ to: 'a@x.io', subject: 'Hi A' }));
@@ -265,9 +299,11 @@ describe('deliverToRecipients', () => {
         renderFor: async () => '<html>hi</html>',
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     const tokenRows = db.select().from(unsubscribes).all();
+    expect(tokenRows).toHaveLength(2);
     const tokenFor = (email: string) => tokenRows.find(r => r.email === email)!.token;
 
     expect(provider.send).toHaveBeenCalledWith(expect.objectContaining({
@@ -299,6 +335,7 @@ describe('deliverToRecipients', () => {
         renderFor: async () => '<html><body><h1>Hello</h1><p>World</p></body></html>',
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     const [call] = (provider.send as ReturnType<typeof vi.fn>).mock.calls;
@@ -322,6 +359,7 @@ describe('deliverToRecipients', () => {
         renderFor: async () => '<html>hi</html>',
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
       },
     );
     expect(result).toEqual({ sent: 0, failed: 1, skippedAlreadySent: 0, firstFailureMessage: 'network down' });
@@ -363,6 +401,7 @@ describe('deliverToRecipients', () => {
         renderFor,
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
         onRenderFailure: 'abort',
       },
     );
@@ -395,6 +434,7 @@ describe('deliverToRecipients', () => {
         renderFor,
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
         onRenderFailure: 'abort',
       },
     );
@@ -414,6 +454,7 @@ describe('deliverToRecipients', () => {
         renderFor,
         sendRow: { digestId: 'digest-1' },
         category: 'digest',
+        includeUnsubscribe: true,
         onRenderFailure: 'abort',
       },
     );

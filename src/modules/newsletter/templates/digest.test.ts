@@ -29,7 +29,7 @@ describe('DigestEmail', () => {
     windowEnd: new Date('2026-05-08T00:00:00Z'),
   };
 
-  it('renders subject + sections', async () => {
+  it('keeps the Unsubscribe footer for digest emails', async () => {
     const html = await render(DigestEmail(baseProps));
     expect(html).toContain('A Movie');
     expect(html).toContain('Movies');

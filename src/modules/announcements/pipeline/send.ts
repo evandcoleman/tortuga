@@ -5,7 +5,7 @@ import { createElement } from 'react';
 
 import type { Db } from '@/kernel/db/client';
 import type { EmailProvider } from '@/kernel/email/types';
-import { generateUnsubscribeToken } from '@/kernel/email/unsubscribe';
+import { preferencesUrl } from '@/kernel/email/preferences-token';
 import { deliverToRecipients, selectDeliverableRecipients, type DeliverRecipient } from '@/kernel/email/deliver';
 import type { NewsletterConfig } from '@/kernel/config/schema';
 import { substituteVariables, type TemplateVariables } from '@/modules/templates/substitute';
@@ -13,7 +13,6 @@ import { substituteVariables, type TemplateVariables } from '@/modules/templates
 /** The subset of NewsletterConfig this pipeline actually reads. */
 export type AnnouncementSendConfig = Pick<NewsletterConfig, 'from' | 'reply_to' | 'theme' | 'appearance'>;
 import { createLogger } from '@/kernel/logging/logger';
-import { unsubscribes } from '@/modules/newsletter/schema';
 
 import { announcements } from '../schema';
 import { AnnouncementEmail } from '../templates/announcement';
@@ -25,7 +24,6 @@ const PLACEHOLDER_EMAIL = 'preview@tortuga.local';
 type RenderEmailFn = (
   deps: SendAnnouncementDeps,
   input: SendAnnouncementInput,
-  unsubscribeUrl: string,
   preferencesUrl?: string,
 ) => Promise<string>;
 
@@ -60,7 +58,6 @@ export interface SendAnnouncementResult {
 function renderEmail(
   deps: SendAnnouncementDeps,
   input: SendAnnouncementInput,
-  unsubscribeUrl: string,
   preferencesUrl?: string,
 ) {
   return render(
@@ -70,7 +67,6 @@ function renderEmail(
       appName: deps.config.from.name,
       themeId: deps.config.theme,
       appearance: deps.config.appearance,
-      unsubscribeUrl,
       preferencesUrl,
     }),
   );
@@ -126,6 +122,7 @@ export async function deliverAnnouncement(
       from: deps.config.from,
       replyTo: deps.config.reply_to,
       category: 'announcements',
+      includeUnsubscribe: false,
       renderFor: (urls, recipient) => {
         const vars = recipientVars(deps, recipient);
         return renderFn(
@@ -135,7 +132,6 @@ export async function deliverAnnouncement(
             body: substituteVariables(input.body, vars),
             recipientEmails: input.recipientEmails,
           },
-          urls.unsubscribeUrl,
           urls.preferencesUrl,
         );
       },
@@ -161,7 +157,6 @@ export async function sendAnnouncement(
   input: SendAnnouncementInput,
 ): Promise<SendAnnouncementResult> {
   const renderFn = deps.renderEmail ?? renderEmail;
-  const placeholderUnsub = generateUnsubscribeToken(PLACEHOLDER_EMAIL, deps.sessionSecret);
   const previewVars: TemplateVariables = { name: 'Preview', email: PLACEHOLDER_EMAIL, serverName: deps.config.from.name };
 
   let html: string;
@@ -173,7 +168,7 @@ export async function sendAnnouncement(
         subject: substituteVariables(input.subject, previewVars),
         body: substituteVariables(input.body, previewVars),
       },
-      `${deps.appUrl}/api/unsubscribe?token=${placeholderUnsub}`,
+      preferencesUrl(deps.appUrl, PLACEHOLDER_EMAIL, deps.sessionSecret),
     );
   } catch (e) {
     const message = errorMessage(e);
@@ -201,17 +196,13 @@ export async function sendAnnouncement(
   }
 
   if (input.testRecipient) {
-    const tokenStr = generateUnsubscribeToken(input.testRecipient, deps.sessionSecret);
-    deps.db.insert(unsubscribes).values({
-      token: tokenStr, email: input.testRecipient, category: 'announcements', createdAt: new Date(),
-    }).run();
     const testVars: TemplateVariables = { name: null, email: input.testRecipient, serverName: deps.config.from.name };
     const testSubject = substituteVariables(input.subject, testVars);
     const testBody = substituteVariables(input.body, testVars);
     const testHtml = await renderFn(
       deps,
       { ...input, subject: testSubject, body: testBody },
-      `${deps.appUrl}/api/unsubscribe?token=${tokenStr}`,
+      preferencesUrl(deps.appUrl, input.testRecipient, deps.sessionSecret),
     );
     let sent = 0;
     let failed = 0;

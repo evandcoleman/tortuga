@@ -255,6 +255,7 @@ export async function runDigest(opts: RunDigestOpts) {
         from: opts.config.from,
         replyTo: opts.config.reply_to,
         category: 'digest',
+        includeUnsubscribe: true,
         renderFor: (urls, recipient) => {
           const rd = recipientDigestByEmail.get(recipient.email)!;
           return render(createElement(DigestEmail, {

@@ -5,11 +5,11 @@ import { marked } from 'marked';
 import { EmailShell } from '@/modules/newsletter/templates/shell';
 import { resolveThemeWithOverrides } from '@/modules/newsletter/templates/themes';
 import type { Appearance } from '@/modules/newsletter/appearance/schema';
+import { createStyledRenderer } from './markdown-styles';
 
 export interface AnnouncementEmailProps {
   subject: string;
   body: string;
-  unsubscribeUrl: string;
   preferencesUrl?: string;
   appName: string;
   themeId?: string;
@@ -22,24 +22,35 @@ export interface AnnouncementEmailProps {
 export function AnnouncementEmail({
   subject,
   body,
-  unsubscribeUrl,
   preferencesUrl,
   appName,
   themeId,
   appearance,
 }: AnnouncementEmailProps) {
   const theme = resolveThemeWithOverrides(themeId, appearance?.theme_overrides);
-  const bodyHtml = marked.parse(body, { async: false }) as string;
+  const bodyHtml = marked.parse(body, { async: false, breaks: true, gfm: true, renderer: createStyledRenderer(theme) }) as string;
 
   return (
     <EmailShell
       theme={theme}
       appName={appName}
-      unsubscribeUrl={unsubscribeUrl}
       preferencesUrl={preferencesUrl}
       previewText={subject}
     >
       <Section>
+        <h1
+          style={{
+            margin: '0 0 20px',
+            color: theme.palette.ink,
+            fontFamily: theme.fonts.heading,
+            fontSize: 30,
+            fontWeight: theme.layout.headingWeight,
+            letterSpacing: theme.layout.headingLetterSpacing,
+            lineHeight: 1.25,
+          }}
+        >
+          {subject}
+        </h1>
         <div
           style={{ fontSize: 15, lineHeight: 1.6, color: theme.palette.ink, fontFamily: theme.fonts.body }}
           // Markdown is trusted admin input; no sanitiser beyond what `marked` applies.

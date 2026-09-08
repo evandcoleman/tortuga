@@ -54,6 +54,20 @@ describe('sendAnnouncement', () => {
     expect(db.select().from(sends).all()).toHaveLength(2);
   });
 
+  it('sends announcements without unsubscribe headers or token rows', async () => {
+    const db = makeDb();
+    const { provider } = fakes();
+    await sendAnnouncement(
+      { db, provider, config: baseConfig, appUrl: 'http://x', sessionSecret: 'x'.repeat(32) },
+      { subject: 'Hi', body: 'Body', recipientEmails: ['a@x.io'] },
+    );
+
+    expect(provider.send).toHaveBeenCalledWith(expect.objectContaining({
+      headers: {},
+    }));
+    expect(db.select().from(unsubscribes).all()).toHaveLength(0);
+  });
+
   it('excludes a recipient opted out of the announcements category, without touching digest preference', async () => {
     const db = makeDb();
     const { provider } = fakes();
@@ -84,7 +98,7 @@ describe('sendAnnouncement', () => {
     expect(provider.send).not.toHaveBeenCalled();
   });
 
-  it('testRecipient sends exactly one and writes no announcement row', async () => {
+  it('testRecipient sends exactly one without minting an unsubscribe token', async () => {
     const db = makeDb();
     const { provider } = fakes();
     const result = await sendAnnouncement(
@@ -97,8 +111,10 @@ describe('sendAnnouncement', () => {
     expect(provider.send).toHaveBeenCalledTimes(1);
     expect(db.select().from(announcements).all()).toHaveLength(0);
     expect(db.select().from(sends).all()).toHaveLength(0);
-    const [unsubRow] = db.select().from(unsubscribes).all();
-    expect(unsubRow.category).toBe('announcements');
+    expect(db.select().from(unsubscribes).all()).toHaveLength(0);
+    expect(provider.send).toHaveBeenCalledWith(expect.objectContaining({
+      html: expect.not.stringContaining('Unsubscribe'),
+    }));
   });
 
   it('one provider failure yields partial with correct counts', async () => {
@@ -234,7 +250,7 @@ describe('sendAnnouncement', () => {
       { subject: 'Hi {{name}}', body: 'Body {{email}} {{server_name}}', recipientEmails: ['a@x.io'], dryRun: true },
     );
     expect(result.html).toContain('preview@tortuga.local');
-    expect(result.html).toMatch(/Body\s*<a href="mailto:preview@tortuga\.local">preview@tortuga\.local<\/a> T/);
+    expect(result.html).toMatch(/Body\s*<a href="mailto:preview@tortuga\.local"[^>]*>preview@tortuga\.local<\/a> T/);
   });
 
   it('test send falls back to the email local part when name is unknown', async () => {
