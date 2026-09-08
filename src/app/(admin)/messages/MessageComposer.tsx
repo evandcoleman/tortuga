@@ -31,8 +31,7 @@ export type MessageComposerEditing = ScheduleEditingInfo;
 
 interface MessageComposerProps {
   recipients: Recipient[];
-  /** Signed-in admin's email (or ADMIN_EMAIL fallback), may be empty. Display-only —
-   * the server resolves the real test recipient from the session, ignoring this. */
+  /** Default test recipient, may be empty. */
   defaultTestEmail: string;
   /** The configured newsletter timezone, shown next to the schedule time input. */
   timezone: string;
@@ -72,13 +71,14 @@ export function MessageComposer({
   const [testSent, setTestSent] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
   const [isSendingTest, startSendingTest] = useTransition();
+  const [testEmail, setTestEmail] = useState(defaultTestEmail);
 
   const [sendOutcome, setSendOutcome] = useState<SendOutcome | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [isSending, startSending] = useTransition();
 
   const canPreview = subject.trim().length > 0 && body.trim().length > 0 && !isPreviewing;
-  const canSendTest = canPreview && defaultTestEmail.trim().length > 0 && !isSendingTest;
+  const canSendTest = canPreview && testEmail.trim().length > 0 && !isSendingTest;
   const canSend = canPreview && selected.size > 0 && !isSending;
 
   const selectedEmails = useMemo(() => Array.from(selected), [selected]);
@@ -104,7 +104,7 @@ export function MessageComposer({
     setTestError(null);
     startSendingTest(async () => {
       try {
-        const result = await sendTestAnnouncement(subject.trim(), body);
+        const result = await sendTestAnnouncement(subject.trim(), body, testEmail.trim());
         if (result.success) {
           setTestSent(true);
         } else {
@@ -225,12 +225,18 @@ export function MessageComposer({
         <Card>
           <CardHeader title="Send test" description="Send one copy to yourself before sending to recipients." />
           <div className="flex flex-col gap-2">
-            <div
+            <input
+              type="email"
+              value={testEmail}
+              onChange={e => {
+                setTestEmail(e.target.value);
+                setTestSent(false);
+                setTestError(null);
+              }}
+              placeholder="you@example.com"
               aria-label="Test recipient email address"
-              className="w-full rounded-md border border-line bg-elevated px-3 py-2 text-[13px] text-muted"
-            >
-              {defaultTestEmail || 'No admin email available'}
-            </div>
+              className="min-w-0 flex-1 rounded-full border border-line bg-canvas px-3 py-1 text-[12px] text-fg placeholder:text-faint focus:border-accent focus:outline-none"
+            />
             <button
               type="button"
               onClick={onSendTest}

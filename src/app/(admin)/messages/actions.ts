@@ -28,6 +28,7 @@ const previewSchema = z.object({
 const sendTestSchema = z.object({
   subject: subjectSchema,
   body: bodySchema,
+  email: emailSchema,
 });
 
 const sendSchema = z.object({
@@ -160,23 +161,19 @@ export async function previewAnnouncement(subject: string, body: string): Promis
 }
 
 /**
- * Send a single test copy to the signed-in admin. The recipient is never
- * client-controllable: it's resolved from the authenticated session, falling
- * back to ADMIN_EMAIL when the session carries no email (e.g. forward mode).
+ * Send a single test copy to a validated email address. This action is
+ * admin-only via requireAdminSession.
  */
-export async function sendTestAnnouncement(subject: string, body: string): Promise<SendTestResult> {
-  const identity = await requireAdminSession();
+export async function sendTestAnnouncement(subject: string, body: string, email: string): Promise<SendTestResult> {
+  await requireAdminSession();
 
-  const parsed = sendTestSchema.safeParse({ subject, body });
+  const parsed = sendTestSchema.safeParse({ subject, body, email });
   if (!parsed.success) {
     return { success: false, error: firstIssueMessage(parsed.error) };
   }
 
   const ctx = getAppContext();
-  const testRecipient = identity.email ?? ctx.env.ADMIN_EMAIL ?? null;
-  if (!testRecipient) {
-    return { success: false, error: 'No admin email available for test send' };
-  }
+  const testRecipient = parsed.data.email;
   if (!ctx.email) {
     return { success: false, error: 'Email provider is not configured. Configure it in Settings → Email.' };
   }

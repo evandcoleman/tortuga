@@ -131,45 +131,41 @@ describe('sendTestAnnouncement', () => {
     getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS));
     requireAdminSession.mockRejectedValue(new Error('Unauthorized'));
 
-    await expect(sendTestAnnouncement('Hello', 'body')).rejects.toThrow('Unauthorized');
+    await expect(sendTestAnnouncement('Hello', 'body', 'admin@example.com')).rejects.toThrow('Unauthorized');
     expect(sendAnnouncement).not.toHaveBeenCalled();
   });
 
-  it('sends a single test copy to the signed-in admin, ignoring any client-supplied address', async () => {
+  it('sends a single test copy to the supplied address', async () => {
     getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS));
-    requireAdminSession.mockResolvedValue({ email: 'admin@example.com' });
+    requireAdminSession.mockResolvedValue({ email: null });
     sendAnnouncement.mockResolvedValue({ html: '<html></html>', sent: 1, failed: 0 });
 
-    const result = await sendTestAnnouncement('Hello', 'body');
+    const result = await sendTestAnnouncement('Hello', 'body', 'test-recipient@example.com');
 
     expect(result).toEqual({ success: true, sent: 1, failed: 0 });
     expect(sendAnnouncement).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ testRecipient: 'admin@example.com', recipientEmails: [] }),
+      expect.objectContaining({ testRecipient: 'test-recipient@example.com', recipientEmails: [] }),
     );
   });
 
-  it('falls back to ADMIN_EMAIL when the session has no email (e.g. forward mode)', async () => {
-    getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS, { ADMIN_EMAIL: 'ops@tortuga.local' }));
-    requireAdminSession.mockResolvedValue({ email: null });
-    sendAnnouncement.mockResolvedValue({ html: '<html></html>', sent: 1, failed: 0 });
-
-    const result = await sendTestAnnouncement('Hello', 'body');
-
-    expect(result).toEqual({ success: true, sent: 1, failed: 0 });
-    expect(sendAnnouncement).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ testRecipient: 'ops@tortuga.local' }),
-    );
-  });
-
-  it('returns a validation error when no admin email is available at all', async () => {
+  it('returns a validation error for a malformed recipient address', async () => {
     getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS));
     requireAdminSession.mockResolvedValue({ email: null });
 
-    const result = await sendTestAnnouncement('Hello', 'body');
+    const result = await sendTestAnnouncement('Hello', 'body', 'not-an-email');
 
-    expect(result).toEqual({ success: false, error: 'No admin email available for test send' });
+    expect(result).toEqual({ success: false, error: 'Enter a valid email address' });
+    expect(sendAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('returns a validation error for an empty recipient address', async () => {
+    getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS));
+    requireAdminSession.mockResolvedValue({ email: null });
+
+    const result = await sendTestAnnouncement('Hello', 'body', '');
+
+    expect(result).toEqual({ success: false, error: 'Enter a valid email address' });
     expect(sendAnnouncement).not.toHaveBeenCalled();
   });
 });
@@ -426,5 +422,43 @@ describe('cancelScheduledAnnouncement action', () => {
     const result = await cancelScheduledAnnouncementAction('ann-1');
 
     expect(result).toEqual({ success: true });
+  });
+});
+
+describe('sendTestAnnouncement - security validation', () => {
+  beforeEach(() => {
+    sendAnnouncement.mockReset();
+    getAppContext.mockReset();
+    requireAdminSession.mockReset();
+  });
+
+  it('rejects comma-separated recipient addresses', async () => {
+    getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS));
+    requireAdminSession.mockResolvedValue({ email: null });
+
+    const result = await sendTestAnnouncement('Hello', 'body', 'a@example.com,b@example.com');
+
+    expect(result).toEqual({ success: false, error: 'Enter a valid email address' });
+    expect(sendAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('rejects comma-space-separated recipient addresses', async () => {
+    getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS));
+    requireAdminSession.mockResolvedValue({ email: null });
+
+    const result = await sendTestAnnouncement('Hello', 'body', 'a@example.com, b@example.com');
+
+    expect(result).toEqual({ success: false, error: 'Enter a valid email address' });
+    expect(sendAnnouncement).not.toHaveBeenCalled();
+  });
+
+  it('rejects CRLF header injection in recipient address', async () => {
+    getAppContext.mockReturnValue(makeCtx(ACTIVE_ROWS));
+    requireAdminSession.mockResolvedValue({ email: null });
+
+    const result = await sendTestAnnouncement('Hello', 'body', 'a@example.com\r\nBcc: c@example.com');
+
+    expect(result).toEqual({ success: false, error: 'Enter a valid email address' });
+    expect(sendAnnouncement).not.toHaveBeenCalled();
   });
 });
