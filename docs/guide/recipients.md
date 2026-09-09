@@ -35,9 +35,7 @@ Every send includes a signed `/preferences?token=...` link
 - Is **reusable** (unlike the one-shot unsubscribe token) and expires after
   **180 days** from mint time.
 - Lets the recipient toggle two independent categories — **Weekly digest**
-  and **Announcements** — and, if `newsletter.include_libraries` is set,
-  which specific libraries they want included in their digest (unchecked =
-  excluded from their personal digest, not a global setting).
+  and **Announcements**.
 
 ## Category unsubscribe vs. hard suppression
 

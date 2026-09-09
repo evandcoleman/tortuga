@@ -9,7 +9,7 @@ import { getThemedPreviews } from './preview-cache';
 import { THEMES } from '../templates/themes';
 import { LAYOUTS } from '../templates/layouts';
 import { digests, sends } from '../schema';
-import { setCategory, upsertPreferences } from '@/modules/preferences/repo';
+import { setCategory } from '@/modules/preferences/repo';
 
 vi.mock('@/kernel/email/deliver', async () => {
   const actual = await vi.importActual<typeof import('@/kernel/email/deliver')>('@/kernel/email/deliver');
@@ -437,18 +437,13 @@ describe('runDigest', () => {
       return f;
     }
 
-    it('skips a recipient opted out of digest, sends a library subset to another, and skips a third with no matching library', async () => {
+    it('skips a recipient opted out of digest and sends every digest library to every deliverable recipient', async () => {
       const db = createDb(':memory:');
       applyMigrations(db);
       const { tautulli, tmdb, provider } = fakesWithThreeRecipients();
 
       // a: opted out of the digest category entirely.
       setCategory(db, 'a@x.io', 'digest', false);
-      // b: only wants the Movies library (a subset of what's in this digest).
-      upsertPreferences(db, 'b@x.io', { libraries: ['Movies'] });
-      // c: only wants a library that has nothing in this digest.
-      upsertPreferences(db, 'c@x.io', { libraries: ['Anime'] });
-
       const result = await runDigest({
         db, tautulli: tautulli as any, tmdb: tmdb as any, provider: provider as any,
         config: baseConfig as any, appUrl: 'http://x', sessionSecret: 'x'.repeat(32),
@@ -458,20 +453,19 @@ describe('runDigest', () => {
       expect(result.status).toBe('sent');
       const sendRows = db.select().from(sends).all();
       const emails = sendRows.map(r => r.recipientEmail).sort();
-      // Only b received an email — a opted out, c had no matching library.
-      expect(emails).toEqual(['b@x.io']);
-      expect(sendRows[0].status).toBe('sent');
+      expect(emails).toEqual(['b@x.io', 'c@x.io']);
+      expect(sendRows.every(row => row.status === 'sent')).toBe(true);
+      const renderedFor = new Map(provider.send.mock.calls.map(([message]) => [message.to, message.html]));
+      for (const email of ['b@x.io', 'c@x.io']) {
+        expect(renderedFor.get(email)).toContain('M');
+        expect(renderedFor.get(email)).toContain('S');
+      }
     });
 
-    it('marks the digest skipped (not failed) when every recipient is filtered out by library preferences', async () => {
+    it('sends every recipient when all have category defaults', async () => {
       const db = createDb(':memory:');
       applyMigrations(db);
       const { tautulli, tmdb, provider } = fakesWithThreeRecipients();
-
-      // All three recipients only want a library that has nothing in this digest.
-      upsertPreferences(db, 'a@x.io', { libraries: ['Anime'] });
-      upsertPreferences(db, 'b@x.io', { libraries: ['Anime'] });
-      upsertPreferences(db, 'c@x.io', { libraries: ['Anime'] });
 
       const result = await runDigest({
         db, tautulli: tautulli as any, tmdb: tmdb as any, provider: provider as any,
@@ -479,11 +473,11 @@ describe('runDigest', () => {
         scheduledAt: new Date('2026-05-26T13:00:00Z'),
       });
 
-      expect(result.status).toBe('skipped');
+      expect(result.status).toBe('sent');
       const digestRow = db.select().from(digests).where(eq(digests.id, result.id)).all()[0];
-      expect(digestRow.status).toBe('skipped');
-      expect(db.select().from(sends).all()).toHaveLength(0);
-      expect(provider.send).not.toHaveBeenCalled();
+      expect(digestRow.status).toBe('sent');
+      expect(db.select().from(sends).all().map(row => row.recipientEmail).sort())
+        .toEqual(['a@x.io', 'b@x.io', 'c@x.io']);
     });
   });
 });

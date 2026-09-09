@@ -12,9 +12,7 @@ const SESSION_SECRET = 'a'.repeat(32);
 const db = createDb(':memory:');
 applyMigrations(db);
 
-const state = {
-  config: { newsletter: { include_libraries: ['Movies', 'TV Shows'] as string[] | null } },
-};
+const state = { config: { newsletter: { include_libraries: ['Movies', 'TV Shows'] as string[] | null } } };
 
 vi.mock('@/kernel/context', () => ({
   getAppContext: () => ({ db, env: { SESSION_SECRET }, config: state.config }),
@@ -52,7 +50,6 @@ function insertRecipient(email: string, opts: { active?: boolean } = {}) {
 beforeEach(() => {
   db.delete(recipientPreferences).run();
   db.delete(recipientsCache).run();
-  state.config = { newsletter: { include_libraries: ['Movies', 'TV Shows'] } };
 });
 
 describe('GET /preferences', () => {
@@ -79,7 +76,7 @@ describe('GET /preferences', () => {
     expect(text).not.toContain('<form');
   });
 
-  it('renders all checkboxes checked by default for a normal recipient', async () => {
+  it('renders both category checkboxes checked by default for a normal recipient', async () => {
     const email = 'u@x.io';
     insertRecipient(email);
     const token = mintPreferencesToken(email, SESSION_SECRET);
@@ -90,18 +87,17 @@ describe('GET /preferences', () => {
     expect(text).toContain('<form');
     expect(text).toContain('name="digest"');
     expect(text).toContain('name="announcements"');
-    expect(text).toContain('value="Movies"');
-    expect(text).toContain('value="TV Shows"');
-    // All checked by default.
+    expect(text).not.toContain('name="library"');
+    // Both categories are checked by default.
     const checkboxCount = (text.match(/checked/g) ?? []).length;
-    expect(checkboxCount).toBe(4);
+    expect(checkboxCount).toBe(2);
   });
 
   it('reflects stored preferences with correct checked state', async () => {
     const email = 'u2@x.io';
     insertRecipient(email);
     db.insert(recipientPreferences).values({
-      email, digest: false, announcements: true, libraries: JSON.stringify(['Movies']), updatedAt: new Date(),
+      email, digest: false, announcements: true, updatedAt: new Date(),
     }).run();
     const token = mintPreferencesToken(email, SESSION_SECRET);
 
@@ -111,10 +107,7 @@ describe('GET /preferences', () => {
     expect(digestField).not.toContain('checked');
     const announcementsField = text.match(/name="announcements"[^>]*/)?.[0] ?? '';
     expect(announcementsField).toContain('checked');
-    const moviesField = text.match(/value="Movies"[^>]*/)?.[0] ?? '';
-    expect(moviesField).toContain('checked');
-    const tvField = text.match(/value="TV Shows"[^>]*/)?.[0] ?? '';
-    expect(tvField).not.toContain('checked');
+    expect(text).not.toContain('name="library"');
   });
 });
 
@@ -124,36 +117,24 @@ describe('POST /preferences', () => {
     insertRecipient(email);
     const token = mintPreferencesToken(email, SESSION_SECRET);
 
-    const res = await POST(postReq(token, { digest: 'on', library: ['Movies'] }));
+    const res = await POST(postReq(token, { digest: 'on' }));
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).toContain('saved');
 
     const prefs = getPreferences(db, email);
-    expect(prefs).toEqual({ digest: true, announcements: false, libraries: ['Movies'] });
+    expect(prefs).toEqual({ digest: true, announcements: false });
   });
 
-  it('rejects an unknown library with 400 and does not write', async () => {
+  it('ignores extraneous library fields and persists category preferences', async () => {
     const email = 'u@x.io';
     insertRecipient(email);
     const token = mintPreferencesToken(email, SESSION_SECRET);
 
     const res = await POST(postReq(token, { digest: 'on', announcements: 'on', library: ['Movies', 'Nope'] }));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(200);
 
-    const row = db.select().from(recipientPreferences).all();
-    expect(row).toHaveLength(0);
-  });
-
-  it('stores null libraries when every library is selected', async () => {
-    const email = 'u@x.io';
-    insertRecipient(email);
-    const token = mintPreferencesToken(email, SESSION_SECRET);
-
-    await POST(postReq(token, { digest: 'on', announcements: 'on', library: ['Movies', 'TV Shows'] }));
-
-    const prefs = getPreferences(db, email);
-    expect(prefs.libraries).toBeNull();
+    expect(getPreferences(db, email)).toEqual({ digest: true, announcements: true });
   });
 
   it('shows the suppressed message with no form and does not write for a hard-suppressed recipient', async () => {

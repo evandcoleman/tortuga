@@ -2,9 +2,8 @@
 
 Roadmap item 3. Unsubscribe is currently one-way and collapses every reason
 (manual, bounce, complaint) into `recipientsCache.active = false`. This adds a
-resubscribe path, per-recipient message categories, a per-recipient library
-filter for the digest, and a suppression reason so hard suppressions cannot be
-self-revived.
+resubscribe path, per-recipient message categories, and a suppression reason
+so hard suppressions cannot be self-revived.
 
 Frequency is explicitly deferred. Admin UI for editing preferences or clearing
 suppressions is out of scope. No portal "email me a link" form.
@@ -19,7 +18,6 @@ New table `recipient_preferences` (own module, Drizzle migration via
 | `email`         | text PK                  | matches `recipientsCache.email`         |
 | `digest`        | boolean, default true    | weekly digest category                  |
 | `announcements` | boolean, default true    | announcements category                  |
-| `libraries`     | JSON string[] or null    | Plex section names; null = all          |
 | `updatedAt`     | timestamp                |                                         |
 
 Absence of a row means all defaults. Rows are never deleted by Plex sync.
@@ -69,25 +67,15 @@ link next to "Unsubscribe" in both HTML and plain-text footers.
 - Recipient hard-suppressed (`active = false`): page explains that email to
   this address was disabled after a delivery problem and to contact the
   server admin. No form.
-- Otherwise: form with two category checkboxes and one checkbox per library
-  in `newsletter.include_libraries`. All libraries checked when `libraries` is
-  null.
+- Otherwise: form with two category checkboxes.
 
 `POST /preferences` with token and form fields:
 
-- Validates token and fields (schema-based). Unknown library names rejected.
-- Upserts the `recipient_preferences` row. Selecting every library stores
-  null.
+- Validates token and fields (schema-based).
+- Upserts the `recipient_preferences` row.
 - Re-renders the page with a saved confirmation.
 
 Styling matches the existing unsubscribe page.
-
-## Digest library filter
-
-`renderFor` in the digest pipeline receives the recipient's `libraries`.
-Sections not in the list are dropped before render. If nothing remains for
-that recipient, the send is skipped and logged at info level with the reason
-`no_matching_libraries`. Null means no filtering.
 
 ## Errors
 
@@ -103,14 +91,12 @@ Unit:
 - Recipient filter for each category × preference × active combination.
 - Unsubscribe claim sets only the token's category.
 - Resubscribe refused when `suppressedReason` is set.
-- Library filter drops sections and yields skip on empty.
 
 Route:
 - `GET /preferences` for invalid token, suppressed recipient, and normal.
-- `POST /preferences` happy path, unknown library rejected, all-selected
-  stores null.
+- `POST /preferences` happy path.
 - Unsubscribe GET/POST record category; confirmation page links present.
 
 Pipeline:
-- Digest run with one recipient opted out of digest, one with a library
-  subset, one with an empty match: correct sends and skips.
+- Digest run with one recipient opted out of digest: remaining deliverable
+  recipients receive the same digest.

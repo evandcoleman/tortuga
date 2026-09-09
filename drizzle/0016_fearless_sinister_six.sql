@@ -1,0 +1,1 @@
+ALTER TABLE `recipient_preferences` DROP COLUMN `libraries`;

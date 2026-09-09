@@ -9,26 +9,15 @@ export type MessageCategory = 'digest' | 'announcements';
 export interface Preferences {
   digest: boolean;
   announcements: boolean;
-  libraries: string[] | null;
 }
 
-const DEFAULT_PREFERENCES: Preferences = { digest: true, announcements: true, libraries: null };
-
-function parseLibraries(raw: string | null): string[] | null {
-  if (raw === null) return null;
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.map(String) : null;
-  } catch {
-    return null;
-  }
-}
+const DEFAULT_PREFERENCES: Preferences = { digest: true, announcements: true };
 
 /** Returns a recipient's message preferences, defaulting to opted-in-to-everything when no row exists. */
 export function getPreferences(db: Db, email: string): Preferences {
   const row = db.select().from(recipientPreferences).where(eq(recipientPreferences.email, email)).get();
   if (!row) return DEFAULT_PREFERENCES;
-  return { digest: row.digest, announcements: row.announcements, libraries: parseLibraries(row.libraries) };
+  return { digest: row.digest, announcements: row.announcements };
 }
 
 /** Merges `partial` onto the recipient's existing preferences (or defaults) and upserts the row. */
@@ -40,21 +29,19 @@ export function upsertPreferences(db: Db, email: string, partial: Partial<Prefer
     email,
     digest: next.digest,
     announcements: next.announcements,
-    libraries: next.libraries === null ? null : JSON.stringify(next.libraries),
     updatedAt: now,
   }).onConflictDoUpdate({
     target: recipientPreferences.email,
     set: {
       digest: next.digest,
       announcements: next.announcements,
-      libraries: next.libraries === null ? null : JSON.stringify(next.libraries),
       updatedAt: now,
     },
   }).run();
   return next;
 }
 
-/** Opts a recipient in or out of a single message category, leaving the other category and libraries untouched. */
+/** Opts a recipient in or out of a single message category, leaving the other category untouched. */
 export function setCategory(db: Db, email: string, category: MessageCategory, enabled: boolean): Preferences {
   return upsertPreferences(db, email, { [category]: enabled });
 }

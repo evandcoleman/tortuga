@@ -34,18 +34,13 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
-function renderForm(token: string, prefs: Preferences, includeLibraries: string[], saved: boolean): string {
-  const checkedFor = (lib: string) => prefs.libraries === null || prefs.libraries.includes(lib);
-  const libraryFields = includeLibraries.map(lib => `
-    <label><input type="checkbox" name="library" value="${escapeHtml(lib)}"${checkedFor(lib) ? ' checked' : ''}> ${escapeHtml(lib)}</label>`).join('');
-
+function renderForm(token: string, prefs: Preferences, saved: boolean): string {
   return `
   ${saved ? '<p class="saved">Preferences saved.</p>' : ''}
   <form method="post" action="/preferences">
     <input type="hidden" name="token" value="${escapeHtml(token)}">
     <label><input type="checkbox" name="digest"${prefs.digest ? ' checked' : ''}> Weekly digest</label>
     <label><input type="checkbox" name="announcements"${prefs.announcements ? ' checked' : ''}> Announcements</label>
-    ${libraryFields}
     <button type="submit">Save preferences</button>
   </form>`;
 }
@@ -71,36 +66,31 @@ export async function GET(req: Request) {
   if (isSuppressed(ctx, email)) return SUPPRESSED_RESPONSE();
 
   const prefs = getPreferences(ctx.db, email);
-  const includeLibraries = ctx.config.newsletter.include_libraries ?? [];
-  return new NextResponse(htmlPage('Manage preferences', renderForm(token, prefs, includeLibraries, false)), {
+  return new NextResponse(htmlPage('Manage preferences', renderForm(token, prefs, false)), {
     headers: { 'content-type': 'text/html' },
   });
 }
 
-function buildBodySchema(includeLibraries: string[]) {
+function buildBodySchema() {
   return z.object({
     token: z.string().min(1),
     digest: z.string().optional(),
     announcements: z.string().optional(),
-    library: z.array(z.string().refine(v => includeLibraries.includes(v))).default([]),
   });
 }
 
 export async function POST(req: Request) {
   const form = await req.formData();
   const ctx = getAppContext();
-  const includeLibraries = ctx.config.newsletter.include_libraries ?? [];
-
   const raw = {
     token: form.get('token') ?? '',
     digest: form.has('digest') ? 'on' : undefined,
     announcements: form.has('announcements') ? 'on' : undefined,
-    library: form.getAll('library').map(String),
   };
-  const parsed = buildBodySchema(includeLibraries).safeParse(raw);
+  const parsed = buildBodySchema().safeParse(raw);
   if (!parsed.success) {
     return new NextResponse(
-      htmlPage('Invalid request', '<p>One or more selected libraries are not recognized.</p>'),
+      htmlPage('Invalid request', '<p>The submitted preferences are invalid.</p>'),
       { status: 400, headers: { 'content-type': 'text/html' } },
     );
   }
@@ -109,17 +99,12 @@ export async function POST(req: Request) {
   if (!email) return INVALID_TOKEN_RESPONSE();
   if (isSuppressed(ctx, email)) return SUPPRESSED_RESPONSE();
 
-  const selected = parsed.data.library;
-  const allSelected = includeLibraries.length === 0
-    || (selected.length === includeLibraries.length && includeLibraries.every(lib => selected.includes(lib)));
-
   try {
     const prefs = upsertPreferences(ctx.db, email, {
       digest: parsed.data.digest === 'on',
       announcements: parsed.data.announcements === 'on',
-      libraries: allSelected ? null : selected,
     });
-    return new NextResponse(htmlPage('Manage preferences', renderForm(parsed.data.token, prefs, includeLibraries, true)), {
+    return new NextResponse(htmlPage('Manage preferences', renderForm(parsed.data.token, prefs, true)), {
       headers: { 'content-type': 'text/html' },
     });
   } catch (err) {

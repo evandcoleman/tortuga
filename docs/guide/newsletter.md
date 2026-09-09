@@ -32,11 +32,10 @@ Each run (`runDigest` in `src/modules/newsletter/pipeline/run.ts`) does, in orde
    `max_items_leaving_soon`, includes an unsubscribe link, links back to the full
    hosted issue) and a **web variant** (every item, no caps, no unsubscribe link)
    used for the hosted `/issues/[slug]` page.
-8. **Send** — for each active, deliverable recipient, their per-library
-   preference (set on `/preferences`) filters which items they see; a recipient
-   whose preferences match nothing in this digest is skipped entirely (no send
-   row, no email). The digest's final status is `sent` if at least one recipient
-   received it (or already had, on a retry), otherwise `failed`.
+8. **Send** — every active, deliverable recipient who has not opted out of the
+   weekly digest receives the same digest content. The digest's final status is
+   `sent` if at least one recipient received it (or already had, on a retry),
+   otherwise `failed`.
 
 ::: tip
 Each item's "Open in Plex" deep link only appears when `newsletter.plex.server_id`

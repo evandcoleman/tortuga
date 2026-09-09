@@ -216,12 +216,8 @@ invalid/expired token or unrecognized category.
 Public, reachable on both the admin host and the portal domain (the portal
 host's middleware special-cases this path so mailed links work from any
 network). The "Manage preferences" link in every email footer carries a
-reusable preferences token. `GET` renders category checkboxes (digest,
-announcements) plus one checkbox per library in `newsletter.include_libraries`
-(only enforced if that list is non-empty — validated server-side with a zod
-refine against the current config). `POST` validates and upserts
-`recipient_preferences`; selecting every listed library (or when
-`include_libraries` is empty) stores `libraries: null` (meaning "all").
+reusable preferences token. `GET` renders category checkboxes (digest and
+announcements). `POST` validates and upserts `recipient_preferences`.
 Hard-suppressed recipients see an explanation (`200`, not an error status)
 instead of a form on both `GET` and `POST`.
 

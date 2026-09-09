@@ -14,7 +14,6 @@ import type { NewsletterConfig } from '@/kernel/config/schema';
 import { DEFAULT_REQUEST_LABEL } from '@/kernel/config/schema';
 import { ServiceNotConfiguredError } from '@/kernel/config/service-settings';
 import { createLogger } from '@/kernel/logging/logger';
-import { getPreferences } from '@/modules/preferences/repo';
 
 import { digests } from '../schema';
 import type { EnrichedItem } from '../types';
@@ -23,7 +22,6 @@ import { generateDigestSlug } from '../slug';
 import { syncRecipients } from './recipients';
 import { enrichItems } from './enrich';
 import { fetchLeavingItems } from './leaving';
-import { filterItemsByLibraries } from './library-filter';
 import { DigestEmail } from '../templates/digest';
 import { THEMES } from '../templates/themes';
 import { LAYOUTS } from '../templates/layouts';
@@ -220,52 +218,22 @@ export async function runDigest(opts: RunDigestOpts) {
     const deliverable = selectDeliverableRecipients(opts.db, 'digest')
       .filter(r => !opts.recipientFilter || opts.recipientFilter(r.email));
 
-    // Applies each recipient's per-library preference before deciding whether
-    // to send them anything at all — a recipient whose preferred libraries
-    // match nothing in this digest is skipped entirely (no send row, no email).
-    interface RecipientDigest { email: string; name: string; items: EnrichedItem[]; leavingItems: EnrichedItem[] }
-    const recipientDigests: RecipientDigest[] = [];
-    for (const r of deliverable) {
-      const prefs = getPreferences(opts.db, r.email);
-      const items = filterItemsByLibraries(filteredWithPlexLinks, prefs.libraries);
-      const recipientLeaving = filterItemsByLibraries(leavingItemsWithPlexLinks, prefs.libraries);
-      if (items.length === 0 && recipientLeaving.length === 0) {
-        log.info({ digest_id: digestId, email: r.email, reason: 'no_matching_libraries' }, 'skipping recipient: no matching libraries');
-        continue;
-      }
-      recipientDigests.push({ email: r.email, name: r.name, items, leavingItems: recipientLeaving });
-    }
-    const recipientDigestByEmail = new Map(recipientDigests.map(rd => [rd.email, rd]));
-
-    // Every deliverable recipient was filtered out by their library preferences
-    // (or there were none) — mirror the earlier filtered.length === 0 path: no
-    // send attempted, digest marked 'skipped' rather than 'failed'. The
-    // renderedHtml/webHtml snapshot already computed above is left in place.
-    if (recipientDigests.length === 0) {
-      opts.db.update(digests).set({ status: 'skipped', ranAt: new Date() })
-        .where(eq(digests.id, digestId)).run();
-      return { id: digestId, status: 'skipped' as const, itemCount: filtered.length };
-    }
-
     const { sent, skippedAlreadySent } = await deliverToRecipients(
       { db: opts.db, provider: opts.provider, appUrl: opts.appUrl, sessionSecret: opts.sessionSecret },
       {
-        recipients: recipientDigests.map(rd => ({ email: rd.email, name: rd.name })),
+        recipients: deliverable,
         subject,
         from: opts.config.from,
         replyTo: opts.config.reply_to,
         category: 'digest',
         includeUnsubscribe: true,
-        renderFor: (urls, recipient) => {
-          const rd = recipientDigestByEmail.get(recipient.email)!;
-          return render(createElement(DigestEmail, {
+        renderFor: urls => render(createElement(DigestEmail, {
             ...emailProps,
-            items: rd.items,
-            leavingItems: rd.leavingItems,
+            items: filteredWithPlexLinks,
+            leavingItems: leavingItemsWithPlexLinks,
             unsubscribeUrl: urls.unsubscribeUrl,
             preferencesUrl: urls.preferencesUrl,
-          }));
-        },
+          })),
         sendRow: { digestId },
         onRenderFailure: 'abort',
       },

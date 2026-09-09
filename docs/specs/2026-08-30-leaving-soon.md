@@ -45,7 +45,7 @@ fetchLeavingItems(deps: { maintainerr: MaintainerrClient; tautulli: TautulliClie
 
 Steps: list collections → keep `deleteAfterDays > 0` and id ∉ excluded → media for each → compute `leavesAt` → keep `windowEnd < leavesAt ≤ windowEnd + days` → dedupe by `mediaServerId` keeping the earliest `leavesAt` → `getMetadata` per item (concurrency ≤ 4; a failing lookup drops that item and logs) → return, sorted by `leavesAt` ascending.
 
-`run.ts`: when `MAINTAINERR_URL` is set and `leaving.enabled`, call `fetchLeavingItems` right after the Tautulli recently-added fetch; run the result through `enrichItems` separately from the main list (so it is not subject to library filters or `maxItems` of the libraries block); pass as `leavingItems: EnrichedItem[]` (EnrichedItem gains optional `leavesAt: Date`). Any thrown error from the leaving step is caught, logged at error level, and yields `leavingItems: []` — the digest never fails because of Maintainerr. `itemCount` on the digest row counts only the main list.
+`run.ts`: when `MAINTAINERR_URL` is set and `leaving.enabled`, call `fetchLeavingItems` right after the Tautulli recently-added fetch; run the result through `enrichItems` separately from the main list (so it is not subject to `maxItems` of the libraries block); pass as `leavingItems: EnrichedItem[]` (EnrichedItem gains optional `leavesAt: Date`). Any thrown error from the leaving step is caught, logged at error level, and yields `leavingItems: []` — the digest never fails because of Maintainerr. `itemCount` on the digest row counts only the main list.
 
 ## Rendering
 
