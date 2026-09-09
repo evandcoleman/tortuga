@@ -5,6 +5,7 @@ import { and, asc, eq, lte } from 'drizzle-orm';
 import { createLogger } from '@/kernel/logging/logger';
 import { preferencesUrl } from '@/kernel/email/preferences-token';
 import { selectDeliverableRecipients } from '@/kernel/email/deliver';
+import { resolveSiteLinks } from '@/kernel/email/site-links';
 
 import { announcements } from '../schema';
 import { AnnouncementEmail } from '../templates/announcement';
@@ -51,6 +52,7 @@ async function renderAnnouncementHtml(deps: SendAnnouncementDeps, row: Announcem
       themeId: deps.config.theme,
       appearance: deps.config.appearance,
       preferencesUrl: recipientPreferencesUrl,
+      siteLinks: deps.portal ? resolveSiteLinks({ portal: deps.portal }, deps.appUrl) : [],
     }),
   );
 }

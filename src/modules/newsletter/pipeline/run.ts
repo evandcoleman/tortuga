@@ -10,7 +10,7 @@ import type { MaintainerrClient } from '@/kernel/integrations/maintainerr';
 import type { EmailProvider } from '@/kernel/email/types';
 import { generateUnsubscribeToken } from '@/kernel/email/unsubscribe';
 import { deliverToRecipients, selectDeliverableRecipients } from '@/kernel/email/deliver';
-import type { NewsletterConfig } from '@/kernel/config/schema';
+import type { NewsletterConfig, PortalConfig } from '@/kernel/config/schema';
 import { DEFAULT_REQUEST_LABEL } from '@/kernel/config/schema';
 import { ServiceNotConfiguredError } from '@/kernel/config/service-settings';
 import { createLogger } from '@/kernel/logging/logger';
@@ -30,6 +30,7 @@ import { marked } from 'marked';
 import type { LlmClient } from '@/kernel/integrations/llm';
 import type { DigestLink } from '../templates/digest';
 import { generateIntro } from './commentary';
+import { resolveSiteLinks } from '@/kernel/email/site-links';
 
 const log = createLogger('newsletter.run');
 
@@ -56,6 +57,7 @@ export interface RunDigestOpts {
   maintainerr?: MaintainerrClient;
   provider: EmailProvider | null;
   config: NewsletterConfig;
+  portal?: PortalConfig;
   appUrl: string;
   sessionSecret: string;
   scheduledAt: Date;
@@ -135,6 +137,7 @@ export async function runDigest(opts: RunDigestOpts) {
     const freeformHtml = extras?.freeform_markdown
       ? (marked.parse(extras.freeform_markdown, { async: false }) as string)
       : undefined;
+    const siteLinks = opts.portal ? resolveSiteLinks({ portal: opts.portal }, opts.appUrl) : [];
 
     const placeholderUnsub = generateUnsubscribeToken('preview@tortuga.local', opts.sessionSecret);
     const subject = `New on ${opts.config.from.name} — ${filtered.length} item${filtered.length === 1 ? '' : 's'}`;
@@ -158,6 +161,7 @@ export async function runDigest(opts: RunDigestOpts) {
       leavingItems: leavingItemsWithPlexLinks,
       leavingHeading: opts.config.leaving.heading,
       timezone: opts.config.timezone,
+      siteLinks,
     };
 
     const issueUrl = `${opts.appUrl}/issues/${slug}`;

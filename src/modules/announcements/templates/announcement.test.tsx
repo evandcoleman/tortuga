@@ -35,6 +35,15 @@ describe('AnnouncementEmail', () => {
     expect(html).not.toContain('Unsubscribe');
   });
 
+  it('carries site links in the shared footer', async () => {
+    const html = await render(createElement(AnnouncementEmail, {
+      ...baseProps,
+      siteLinks: [{ kind: 'portal', label: 'Portal', url: 'https://portal.example' }],
+    }));
+    expect(html).toContain('href="https://portal.example"');
+    expect(html).toContain('>Portal</a>');
+  });
+
   it('preserves single markdown line breaks and paragraph breaks', async () => {
     const html = await render(createElement(AnnouncementEmail, {
       ...baseProps,

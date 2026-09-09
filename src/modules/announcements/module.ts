@@ -26,6 +26,7 @@ export function registerAnnouncementsModule() {
         db: ctx.db,
         provider: ctx.email,
         config,
+        portal: ctx.config.portal,
         appUrl: ctx.env.APP_URL,
         sessionSecret: ctx.env.SESSION_SECRET,
       });

@@ -7,7 +7,8 @@ import type { Db } from '@/kernel/db/client';
 import type { EmailProvider } from '@/kernel/email/types';
 import { preferencesUrl } from '@/kernel/email/preferences-token';
 import { deliverToRecipients, selectDeliverableRecipients, type DeliverRecipient } from '@/kernel/email/deliver';
-import type { NewsletterConfig } from '@/kernel/config/schema';
+import type { NewsletterConfig, PortalConfig } from '@/kernel/config/schema';
+import { resolveSiteLinks } from '@/kernel/email/site-links';
 import { substituteVariables, type TemplateVariables } from '@/modules/templates/substitute';
 
 /** The subset of NewsletterConfig this pipeline actually reads. */
@@ -31,6 +32,7 @@ export interface SendAnnouncementDeps {
   db: Db;
   provider: EmailProvider;
   config: AnnouncementSendConfig;
+  portal?: PortalConfig;
   appUrl: string;
   sessionSecret: string;
   /** Test-only override for the render step (used to simulate render failures). */
@@ -68,6 +70,7 @@ function renderEmail(
       themeId: deps.config.theme,
       appearance: deps.config.appearance,
       preferencesUrl,
+      siteLinks: deps.portal ? resolveSiteLinks({ portal: deps.portal }, deps.appUrl) : [],
     }),
   );
 }

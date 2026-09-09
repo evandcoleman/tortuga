@@ -30,6 +30,7 @@ export async function POST(req: Request) {
     const result = await runDigest({
       db: ctx.db, tautulli: ctx.tautulli, tmdb: ctx.tmdb, maintainerr: ctx.maintainerr, provider: ctx.email, llm: ctx.llm,
       config: ctx.config.newsletter,
+      portal: ctx.config.portal,
       appUrl: ctx.env.APP_URL, sessionSecret: ctx.env.SESSION_SECRET,
       scheduledAt: new Date(), dryRun,
     });

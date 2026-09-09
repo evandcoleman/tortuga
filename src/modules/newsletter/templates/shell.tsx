@@ -1,6 +1,7 @@
 import { Body, Container, Head, Html, Link, Preview, Text } from '@react-email/components';
 import * as React from 'react';
 import type { Theme } from './themes';
+import type { SiteLink } from '@/kernel/email/site-links';
 
 export interface EmailShellProps {
   theme: Theme;
@@ -10,6 +11,8 @@ export interface EmailShellProps {
   /** Omitted for the web variant. Links to the recipient preferences page. */
   preferencesUrl?: string;
   previewText?: string;
+  /** Shared portal, request, and status links shown above recipient controls. */
+  siteLinks?: SiteLink[];
   children: React.ReactNode;
 }
 
@@ -17,7 +20,7 @@ export interface EmailShellProps {
  * Outer wrapper shared by every outbound email: theme colours/fonts, the
  * Html/Head/Body/Container scaffold, and recipient context/preferences links.
  */
-export function EmailShell({ theme, appName, unsubscribeUrl, preferencesUrl, previewText, children }: EmailShellProps) {
+export function EmailShell({ theme, appName, unsubscribeUrl, preferencesUrl, previewText, siteLinks, children }: EmailShellProps) {
   const { palette, fonts } = theme;
 
   return (
@@ -46,6 +49,27 @@ export function EmailShell({ theme, appName, unsubscribeUrl, preferencesUrl, pre
           }}
         >
           {children}
+
+          {siteLinks && siteLinks.length > 0 ? (
+            <Text
+              style={{
+                margin: '20px 0 0',
+                fontSize: 12,
+                color: palette.muted,
+                textAlign: 'center',
+                lineHeight: 1.5,
+              }}
+            >
+              {siteLinks.map((link, index) => (
+                <React.Fragment key={link.url}>
+                  {index > 0 ? ' · ' : null}
+                  <Link href={link.url} style={{ color: palette.muted, textDecoration: 'underline' }}>
+                    {link.label}
+                  </Link>
+                </React.Fragment>
+              ))}
+            </Text>
+          ) : null}
 
           {unsubscribeUrl || preferencesUrl ? (
             <Text

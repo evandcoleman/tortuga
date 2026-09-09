@@ -183,6 +183,8 @@ endpoints and signing keys, and the exact suppression rules.
 ## GET `/api/unsubscribe?token=<token>`
 
 Public. One-time unsubscribe link embedded in digest and announcement emails.
+Their shared footer can also include configured portal, request, and status
+links; these are independent of unsubscribe and preference controls.
 Verifies the HMAC token against `SESSION_SECRET` and atomically claims it
 (only the request that flips `usedAt` from `NULL` wins — guards a
 concurrent-click race). On success, opts the recipient out of the token's

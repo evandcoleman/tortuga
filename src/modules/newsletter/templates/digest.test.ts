@@ -116,6 +116,49 @@ describe('DigestEmail', () => {
     expect(html).not.toContain('example.com');
   });
 
+  it('renders the portal-and-request nudge before the intro when both links resolve', async () => {
+    const html = await render(DigestEmail({
+      ...baseProps,
+      intro: 'A curated week.',
+      siteLinks: [
+        { kind: 'portal', label: 'Portal', url: 'https://portal.example' },
+        { kind: 'request', label: 'Make a request', url: 'https://request.example' },
+      ],
+    }));
+    expect(html).toContain('Browse everything on the <a');
+    expect(html).toContain('>Portal</a> or <a href=');
+    expect(html).toContain('>Make a request</a>.');
+    expect(html.indexOf('Browse everything on the')).toBeLessThan(html.indexOf('A curated week.'));
+  });
+
+  it('renders the portal-only nudge when only a portal link resolves', async () => {
+    const html = await render(DigestEmail({ ...baseProps, siteLinks: [{ kind: 'portal', label: 'Portal', url: 'https://portal.example' }] }));
+    expect(html).toContain('Browse everything on the <a');
+    expect(html).toContain('>Portal</a>.');
+  });
+
+  it('renders valid request-only nudge prose', async () => {
+    const html = await render(DigestEmail({ ...baseProps, siteLinks: [{ kind: 'request', label: 'Make a request', url: 'https://request.example' }] }));
+    expect(html).toContain('Looking for something? <a');
+    expect(html).toContain('>Make a request</a>.');
+    expect(html).not.toContain('Browse everything on the Make a request');
+  });
+
+  it('omits the portal nudge when neither portal nor request links resolve', async () => {
+    const html = await render(DigestEmail({ ...baseProps, siteLinks: [{ kind: 'status', label: 'Status', url: 'https://status.example' }] }));
+    expect(html).not.toContain('Browse everything on the');
+    expect(html).not.toContain('Looking for something?');
+  });
+
+  it('hides the portal nudge when disabled via appearance', async () => {
+    const html = await render(DigestEmail({
+      ...baseProps,
+      siteLinks: [{ kind: 'portal', label: 'Portal', url: 'https://portal.example' }],
+      appearance: { blocks: [{ id: 'nudge', enabled: false }] },
+    }));
+    expect(html).not.toContain('Browse everything on the');
+  });
+
   it('defaults to the List layout (88px poster)', async () => {
     const html = await render(DigestEmail(baseProps));
     expect(html).toContain('width="88"');

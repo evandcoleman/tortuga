@@ -21,6 +21,7 @@ import type { BlockId } from '@/modules/newsletter/appearance/schema';
 
 const LABELS: Record<BlockId, string> = {
   header: 'Header',
+  nudge: 'Portal nudge',
   intro: 'AI intro',
   libraries: 'Library sections',
   leaving: 'Leaving soon',

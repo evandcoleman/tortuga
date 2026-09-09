@@ -27,7 +27,7 @@ describe('resolveBlocks', () => {
       { id: 'footer', enabled: true },
     ];
     const r = resolveBlocks(stored);
-    expect(r.map(b => b.id)).toEqual(['header', 'intro', 'libraries', 'leaving', 'freeform', 'actions', 'footer']);
+    expect(r.map(b => b.id)).toEqual(['header', 'nudge', 'intro', 'libraries', 'leaving', 'freeform', 'actions', 'footer']);
     expect(r.find(b => b.id === 'leaving')).toEqual({ id: 'leaving', enabled: true });
   });
 
@@ -35,6 +35,24 @@ describe('resolveBlocks', () => {
     const r = resolveBlocks();
     expect(r.map(b => b.id)).toEqual([...DEFAULT_BLOCK_ORDER]);
     expect(r[r.map(b => b.id).indexOf('libraries') + 1]).toEqual({ id: 'leaving', enabled: true });
+  });
+
+  it('inserts a stored-order-missing nudge after header, enabled by default', () => {
+    const stored = [
+      { id: 'header' as BlockId, enabled: true },
+      { id: 'intro' as BlockId, enabled: true },
+      { id: 'libraries' as BlockId, enabled: true },
+      { id: 'leaving' as BlockId, enabled: true },
+      { id: 'freeform' as BlockId, enabled: true },
+      { id: 'actions' as BlockId, enabled: true },
+      { id: 'footer' as BlockId, enabled: true },
+    ];
+    const r = resolveBlocks(stored);
+    expect(r.slice(0, 3)).toEqual([
+      { id: 'header', enabled: true },
+      { id: 'nudge', enabled: true },
+      { id: 'intro', enabled: true },
+    ]);
   });
 });
 

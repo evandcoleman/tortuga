@@ -95,6 +95,15 @@ instance (`maintainerr.url` service setting). When enabled
 listing items scheduled for deletion within `newsletter.leaving.days` days,
 excluding any collection IDs in `newsletter.leaving.excluded_collection_ids`.
 
+## Portal links and nudge
+
+When configured, the digest footer links to the enabled portal, request site,
+and status page. Its appearance block list also includes an enabled-by-default
+**Portal nudge**, immediately after the header; it shows portal and request
+links only, and can be disabled or reordered in Customize. These links resolve
+from `portal` and `portal.links`, not `newsletter.extras.request_url`; that
+legacy setting continues to control only the digest's bottom action button.
+
 ## AI commentary
 
 When `newsletter.commentary.enabled` is set, an LLM-generated intro paragraph

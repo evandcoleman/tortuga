@@ -6,6 +6,7 @@ import { EmailShell } from '@/modules/newsletter/templates/shell';
 import { resolveThemeWithOverrides } from '@/modules/newsletter/templates/themes';
 import type { Appearance } from '@/modules/newsletter/appearance/schema';
 import { createStyledRenderer } from './markdown-styles';
+import type { SiteLink } from '@/kernel/email/site-links';
 
 export interface AnnouncementEmailProps {
   subject: string;
@@ -14,6 +15,7 @@ export interface AnnouncementEmailProps {
   appName: string;
   themeId?: string;
   appearance?: Appearance;
+  siteLinks?: SiteLink[];
 }
 
 // One-off announcement email: the same themed shell as the weekly digest,
@@ -26,6 +28,7 @@ export function AnnouncementEmail({
   appName,
   themeId,
   appearance,
+  siteLinks,
 }: AnnouncementEmailProps) {
   const theme = resolveThemeWithOverrides(themeId, appearance?.theme_overrides);
   const bodyHtml = marked.parse(body, { async: false, breaks: true, gfm: true, renderer: createStyledRenderer(theme) }) as string;
@@ -35,6 +38,7 @@ export function AnnouncementEmail({
       theme={theme}
       appName={appName}
       preferencesUrl={preferencesUrl}
+      siteLinks={siteLinks}
       previewText={subject}
     >
       <Section>

@@ -74,6 +74,12 @@ Thanks for keeping things running smoothly.`;
 
 import type { PortalEntry } from '@/kernel/config/schema';
 
+/** Copy for the digest's optional portal/request-links nudge. */
+export const EMAIL_PORTAL_NUDGE_BROWSE_PREFIX = 'Browse everything on the ';
+export const EMAIL_PORTAL_NUDGE_REQUEST_JOIN = ' or ';
+export const EMAIL_PORTAL_NUDGE_SUFFIX = '.';
+export const EMAIL_PORTAL_NUDGE_REQUEST_ONLY_PREFIX = 'Looking for something? ';
+
 /** The home index shown when `portal.entries` is unset, in spec order. */
 export const DEFAULT_PORTAL_ENTRIES: PortalEntry[] = [
   { type: 'builtin_page', page: 'getting_started', hidden: false },

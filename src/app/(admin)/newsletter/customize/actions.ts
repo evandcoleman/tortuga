@@ -13,6 +13,7 @@ import { DigestEmail } from '@/modules/newsletter/templates/digest';
 import { THEMES, DEFAULT_THEME_ID } from '@/modules/newsletter/templates/themes';
 import { LAYOUTS, DEFAULT_LAYOUT_ID } from '@/modules/newsletter/templates/layouts';
 import type { EnrichedItem } from '@/modules/newsletter/types';
+import { resolveSiteLinks } from '@/kernel/email/site-links';
 
 // ---------------------------------------------------------------------------
 // importAppearance — pure parse+validate only, no DB/context access
@@ -188,6 +189,7 @@ export async function renderAppearancePreview(
         layoutId: safeLayout,
         unsubscribeUrl: '#',
         appearance: parsed.data,
+        siteLinks: resolveSiteLinks({ portal: ctx.config.portal }, ctx.env.APP_URL),
       }),
     );
 
