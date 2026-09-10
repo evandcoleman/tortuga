@@ -88,24 +88,30 @@ export function MessageComposer({
   const [sendError, setSendError] = useState<string | null>(null);
   const [isSending, startSending] = useTransition();
 
+  const isDraftEnabled = !initial && !editing;
   useEffect(() => {
     if (hasRestoredDraft) return;
+    if (!isDraftEnabled) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Gate to skip draft restoration when editing or using template.
+      setHasRestoredDraft(true);
+      return;
+    }
 
     const storage = getSessionStorage();
     const draft = storage ? readComposeDraft(storage) : null;
     if (draft) {
       const activeRecipients = new Set(recipients.map(recipient => recipient.email));
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Session storage is restored only after client mount.
       setSubject(draft.subject);
       setBody(draft.body);
       setSelected(new Set(draft.selected.filter(email => activeRecipients.has(email))));
       setTestEmail(draft.testEmail);
     }
     setHasRestoredDraft(true);
-  }, [hasRestoredDraft, recipients]);
+  }, [hasRestoredDraft, isDraftEnabled, recipients]);
 
   useEffect(() => {
     if (!hasRestoredDraft) return;
+    if (!isDraftEnabled) return;
     if (skipNextDraftWrite.current) {
       skipNextDraftWrite.current = false;
       return;
@@ -120,7 +126,7 @@ export function MessageComposer({
         testEmail,
       });
     }
-  }, [body, hasRestoredDraft, selected, subject, testEmail]);
+  }, [body, hasRestoredDraft, isDraftEnabled, selected, subject, testEmail]);
 
   const canPreview = subject.trim().length > 0 && body.trim().length > 0 && !isPreviewing;
   const canSendTest = canPreview && testEmail.trim().length > 0 && !isSendingTest;
