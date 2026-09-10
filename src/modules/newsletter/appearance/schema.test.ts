@@ -36,4 +36,13 @@ describe('AppearanceSchema', () => {
   it('rejects unknown top-level keys (strict)', () => {
     expect(AppearanceSchema.safeParse({ bogus: 1 }).success).toBe(false);
   });
+
+  it('accepts a custom portal nudge and rejects text over 300 characters', () => {
+    expect(AppearanceSchema.safeParse({ nudge: { text: 'Explore {portal} or {request}.' } }).success).toBe(true);
+    expect(AppearanceSchema.safeParse({ nudge: { text: 'x'.repeat(301) } }).success).toBe(false);
+  });
+
+  it('rejects unknown portal nudge fields', () => {
+    expect(AppearanceSchema.safeParse({ nudge: { text: 'Hello', unknown: true } }).success).toBe(false);
+  });
 });

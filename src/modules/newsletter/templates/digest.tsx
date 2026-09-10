@@ -23,6 +23,7 @@ import {
   EMAIL_PORTAL_NUDGE_REQUEST_ONLY_PREFIX,
   EMAIL_PORTAL_NUDGE_SUFFIX,
 } from '@/modules/portal/copy';
+import { splitNudgeText } from './nudge-text';
 
 export interface DigestLink {
   url: string;
@@ -126,6 +127,7 @@ export function DigestEmail({
   const itemDisplay = resolveItemDisplay(appearance?.item_display);
   const header = appearance?.header;
   const footer = appearance?.footer;
+  const customNudgeText = appearance?.nudge?.text?.trim() ? appearance.nudge.text : undefined;
   // `limits` is only ever supplied for the email variant; its absence (the web/hosted
   // variant) means rule-based per-library caps must not truncate anything either.
   const isEmailVariant = limits != null;
@@ -233,22 +235,36 @@ export function DigestEmail({
 
   const portalLink = siteLinks?.find(link => link.kind === 'portal');
   const nudgeRequestLink = siteLinks?.find(link => link.kind === 'request');
+  const nudgeLinkStyle = { color: palette.accent, textDecoration: 'underline' };
+  const customNudgeNode = customNudgeText
+    ? splitNudgeText(customNudgeText).map((part, index) => {
+      if (part.type === 'text') return <React.Fragment key={index}>{part.value}</React.Fragment>;
+      const link = part.value === 'portal' ? portalLink : nudgeRequestLink;
+      return link ? (
+        <Link key={index} href={link.url} style={nudgeLinkStyle}>
+          {link.label}
+        </Link>
+      ) : null;
+    })
+    : null;
   const nudgeNode = portalLink || nudgeRequestLink ? (
     <Section style={{ marginTop: 20, textAlign: 'center' }}>
       <Text style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: palette.muted }}>
-        {portalLink ? EMAIL_PORTAL_NUDGE_BROWSE_PREFIX : EMAIL_PORTAL_NUDGE_REQUEST_ONLY_PREFIX}
-        {portalLink ? (
-          <Link href={portalLink.url} style={{ color: palette.accent, textDecoration: 'underline' }}>
-            {portalLink.label}
-          </Link>
-        ) : null}
-        {portalLink && nudgeRequestLink ? EMAIL_PORTAL_NUDGE_REQUEST_JOIN : null}
-        {nudgeRequestLink ? (
-          <Link href={nudgeRequestLink.url} style={{ color: palette.accent, textDecoration: 'underline' }}>
-            {nudgeRequestLink.label}
-          </Link>
-        ) : null}
-        {EMAIL_PORTAL_NUDGE_SUFFIX}
+        {customNudgeNode ?? <>
+          {portalLink ? EMAIL_PORTAL_NUDGE_BROWSE_PREFIX : EMAIL_PORTAL_NUDGE_REQUEST_ONLY_PREFIX}
+          {portalLink ? (
+            <Link href={portalLink.url} style={nudgeLinkStyle}>
+              {portalLink.label}
+            </Link>
+          ) : null}
+          {portalLink && nudgeRequestLink ? EMAIL_PORTAL_NUDGE_REQUEST_JOIN : null}
+          {nudgeRequestLink ? (
+            <Link href={nudgeRequestLink.url} style={nudgeLinkStyle}>
+              {nudgeRequestLink.label}
+            </Link>
+          ) : null}
+          {EMAIL_PORTAL_NUDGE_SUFFIX}
+        </>}
       </Text>
     </Section>
   ) : null;

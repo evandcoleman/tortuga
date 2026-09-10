@@ -158,10 +158,12 @@ lives under `filters`, not `leaving`, in the schema.
 Deep visual customization of the email (color/typography overrides, block
 order, per-library display rules) via `AppearanceSchema`
 (`src/modules/newsletter/appearance/schema.ts`) — `theme_overrides`, `blocks`,
-`libraries`, `item_display`. The admin UI's **Newsletter → Customize** editor
+`libraries`, `item_display`, `header`, `footer`, and `nudge`. The admin UI's **Newsletter → Customize** editor
 is the primary way to author this; hand-writing it in YAML is supported but not
-covered field-by-field here. Unset means "use the `theme` preset with no
-overrides."
+covered field-by-field here. `nudge.text` accepts up to 300 characters and may
+use `{portal}` and `{request}` as placeholders for the configured site links.
+Unset or blank text uses the default prose. Unset appearance means "use the
+`theme` preset with no overrides."
 
 ## `extras` (optional)
 

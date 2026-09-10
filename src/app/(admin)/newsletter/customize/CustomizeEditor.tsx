@@ -7,11 +7,13 @@ import {
   FooterSchema,
   HeaderSchema,
   ItemDisplaySchema,
+  NudgeSchema,
   type Appearance,
   type FooterConfig,
   type HeaderConfig,
   type ItemDisplay,
   type LibraryRule,
+  type NudgeConfig,
   type ThemeOverrides,
 } from '@/modules/newsletter/appearance/schema';
 import { THEME_OPTIONS } from '@/modules/newsletter/templates/themes';
@@ -21,7 +23,7 @@ import { importAppearance, saveAppearance } from './actions';
 import { BlockEditor, type BlockState } from './BlockEditor';
 import { LibraryEditor } from './LibraryEditor';
 import { ThemeOverridesEditor } from './ThemeOverridesEditor';
-import { FooterEditor, HeaderEditor, ItemDisplayEditor } from './ItemDisplayEditor';
+import { FooterEditor, HeaderEditor, ItemDisplayEditor, NudgeEditor } from './ItemDisplayEditor';
 import { PresetsBar } from './PresetsBar';
 import { LivePreview } from './LivePreview';
 
@@ -51,6 +53,7 @@ const selectClass =
 const DEFAULT_ITEM_DISPLAY: ItemDisplay = ItemDisplaySchema.parse({});
 const DEFAULT_HEADER: HeaderConfig = HeaderSchema.parse({});
 const DEFAULT_FOOTER: FooterConfig = FooterSchema.parse({});
+const DEFAULT_NUDGE: NudgeConfig = NudgeSchema.parse({});
 
 // Always expand the stored block list to the full six-row set so every block
 // row renders and the saved value remains a valid AppearanceSchema array.
@@ -88,6 +91,9 @@ export function CustomizeEditor({ appearance, theme, layout, knownLibraries }: C
   }
   function handleFooter(footer: FooterConfig) {
     patchAppearance({ footer });
+  }
+  function handleNudge(nudge: NudgeConfig) {
+    patchAppearance({ nudge });
   }
 
   function handleApplyPreset(presetId: string) {
@@ -223,6 +229,11 @@ export function CustomizeEditor({ appearance, theme, layout, knownLibraries }: C
         <section className="space-y-3">
           <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-fg">Footer</h2>
           <FooterEditor value={working.appearance.footer ?? DEFAULT_FOOTER} onChange={handleFooter} />
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-fg">Portal nudge</h2>
+          <NudgeEditor value={working.appearance.nudge ?? DEFAULT_NUDGE} onChange={handleNudge} />
         </section>
 
         <div className="flex items-center gap-3 border-t border-line pt-5">

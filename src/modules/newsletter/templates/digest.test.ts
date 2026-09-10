@@ -159,6 +159,50 @@ describe('DigestEmail', () => {
     expect(html).not.toContain('Browse everything on the');
   });
 
+  it('renders custom portal nudge text with both placeholders', async () => {
+    const html = await render(DigestEmail({
+      ...baseProps,
+      appearance: { nudge: { text: 'Explore {portal}; requests: {request}.' } },
+      siteLinks: [
+        { kind: 'portal', label: 'Portal', url: 'https://portal.example' },
+        { kind: 'request', label: 'Make a request', url: 'https://request.example' },
+      ],
+    }));
+    expect(html).toContain('Explore <a');
+    expect(html).toContain('>Portal</a>; requests: <a');
+    expect(html).toContain('>Make a request</a>.');
+  });
+
+  it('renders custom portal nudge text with one configured link', async () => {
+    const html = await render(DigestEmail({
+      ...baseProps,
+      appearance: { nudge: { text: 'Explore {portal}; requests: {request}.' } },
+      siteLinks: [{ kind: 'portal', label: 'Portal', url: 'https://portal.example' }],
+    }));
+    expect(html).toContain('Explore <a');
+    expect(html).toContain('>Portal</a>; requests: <!-- -->.');
+    expect(html).not.toContain('{request}');
+  });
+
+  it('renders custom portal nudge text without placeholders verbatim', async () => {
+    const html = await render(DigestEmail({
+      ...baseProps,
+      appearance: { nudge: { text: 'Explore the catalog today.' } },
+      siteLinks: [{ kind: 'portal', label: 'Portal', url: 'https://portal.example' }],
+    }));
+    expect(html).toContain('Explore the catalog today.');
+  });
+
+  it('drops a missing-link placeholder from custom portal nudge text', async () => {
+    const html = await render(DigestEmail({
+      ...baseProps,
+      appearance: { nudge: { text: 'Requests: {request}' } },
+      siteLinks: [{ kind: 'portal', label: 'Portal', url: 'https://portal.example' }],
+    }));
+    expect(html).toContain('Requests: </p>');
+    expect(html).not.toContain('{request}');
+  });
+
   it('defaults to the List layout (88px poster)', async () => {
     const html = await render(DigestEmail(baseProps));
     expect(html).toContain('width="88"');

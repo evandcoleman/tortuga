@@ -4,6 +4,7 @@ import type {
   ItemDisplay,
   HeaderConfig,
   FooterConfig,
+  NudgeConfig,
 } from '@/modules/newsletter/appearance/schema';
 
 // ---------------------------------------------------------------------------
@@ -186,6 +187,36 @@ export function FooterEditor({ value, onChange }: FooterEditorProps) {
         checked={value.show_app_label !== false}
         onChange={v => set('show_app_label', v)}
       />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Portal Nudge Config
+// ---------------------------------------------------------------------------
+
+interface NudgeEditorProps {
+  value: NudgeConfig;
+  onChange: (next: NudgeConfig) => void;
+}
+
+export function NudgeEditor({ value, onChange }: NudgeEditorProps) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-faint mb-1">
+          Nudge text (blank = default)
+        </label>
+        <textarea
+          value={value.text ?? ''}
+          placeholder="Browse {portal} or {request}."
+          maxLength={300}
+          rows={2}
+          onChange={e => onChange({ ...value, text: e.target.value || undefined })}
+          className="w-full rounded border border-line bg-surface px-2 py-1 text-[12.5px] text-fg placeholder:text-faint focus:outline-none focus:ring-1 focus:ring-accent resize-none"
+        />
+        <p className="mt-1 text-[11.5px] text-faint">Use {'{portal}'} and {'{request}'} to place the links.</p>
+      </div>
     </div>
   );
 }

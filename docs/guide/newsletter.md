@@ -103,6 +103,9 @@ and status page. Its appearance block list also includes an enabled-by-default
 links only, and can be disabled or reordered in Customize. These links resolve
 from `portal` and `portal.links`, not `newsletter.extras.request_url`; that
 legacy setting continues to control only the digest's bottom action button.
+Customize can also replace the nudge sentence with up to 300 characters of text;
+use `{portal}` and `{request}` as link placeholders. A placeholder without a
+configured link renders as empty, and a blank nudge text uses the default prose.
 
 ## AI commentary
 

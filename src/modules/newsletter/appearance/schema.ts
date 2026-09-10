@@ -72,6 +72,9 @@ export const FooterSchema = z
   .strict();
 export type FooterConfig = z.infer<typeof FooterSchema>;
 
+export const NudgeSchema = z.object({ text: z.string().max(300).optional() }).strict();
+export type NudgeConfig = z.infer<typeof NudgeSchema>;
+
 export const AppearanceSchema = z
   .object({
     theme_overrides: ThemeOverridesSchema.optional(),
@@ -83,6 +86,7 @@ export const AppearanceSchema = z
     item_display: ItemDisplaySchema.optional(),
     header: HeaderSchema.optional(),
     footer: FooterSchema.optional(),
+    nudge: NudgeSchema.optional(),
   })
   .strict();
 export type Appearance = z.infer<typeof AppearanceSchema>;
