@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 
 import { Card, CardHeader } from '../_components/ui';
@@ -8,6 +8,7 @@ import { RecipientChecklist } from './RecipientChecklist';
 import { SendMessageButton } from './SendMessageButton';
 import { ScheduleSection, type ScheduleEditingInfo } from './ScheduleSection';
 import { TemplatePicker, type TemplateOption } from './TemplatePicker';
+import { clearComposeDraft, readComposeDraft, writeComposeDraft } from './composeDraft';
 import {
   previewAnnouncement,
   sendAnnouncementToRecipients,
@@ -45,6 +46,14 @@ interface MessageComposerProps {
 
 type SendOutcome = { sent: number; failed: number; announcementId: string };
 
+function getSessionStorage(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function MessageComposer({
   recipients,
   defaultTestEmail,
@@ -53,6 +62,8 @@ export function MessageComposer({
   initial,
   editing,
 }: MessageComposerProps) {
+  const [hasRestoredDraft, setHasRestoredDraft] = useState(false);
+  const skipNextDraftWrite = useRef(false);
   const [subject, setSubject] = useState(initial?.subject ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
   const [selected, setSelected] = useState<Set<string>>(() => {
@@ -76,6 +87,40 @@ export function MessageComposer({
   const [sendOutcome, setSendOutcome] = useState<SendOutcome | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
   const [isSending, startSending] = useTransition();
+
+  useEffect(() => {
+    if (hasRestoredDraft) return;
+
+    const storage = getSessionStorage();
+    const draft = storage ? readComposeDraft(storage) : null;
+    if (draft) {
+      const activeRecipients = new Set(recipients.map(recipient => recipient.email));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Session storage is restored only after client mount.
+      setSubject(draft.subject);
+      setBody(draft.body);
+      setSelected(new Set(draft.selected.filter(email => activeRecipients.has(email))));
+      setTestEmail(draft.testEmail);
+    }
+    setHasRestoredDraft(true);
+  }, [hasRestoredDraft, recipients]);
+
+  useEffect(() => {
+    if (!hasRestoredDraft) return;
+    if (skipNextDraftWrite.current) {
+      skipNextDraftWrite.current = false;
+      return;
+    }
+
+    const storage = getSessionStorage();
+    if (storage) {
+      writeComposeDraft(storage, {
+        subject,
+        body,
+        selected: Array.from(selected),
+        testEmail,
+      });
+    }
+  }, [body, hasRestoredDraft, selected, subject, testEmail]);
 
   const canPreview = subject.trim().length > 0 && body.trim().length > 0 && !isPreviewing;
   const canSendTest = canPreview && testEmail.trim().length > 0 && !isSendingTest;
@@ -128,6 +173,13 @@ export function MessageComposer({
             failed: result.failed,
             announcementId: result.announcementId,
           });
+          const storage = getSessionStorage();
+          if (storage) clearComposeDraft(storage);
+          skipNextDraftWrite.current = true;
+          setSubject('');
+          setBody('');
+          setSelected(new Set());
+          setTestEmail(defaultTestEmail);
         } else {
           setSendError(result.error);
         }
