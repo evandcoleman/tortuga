@@ -41,7 +41,7 @@ export function writeComposeDraft(storage: Pick<Storage, 'setItem'>, draft: Comp
   try {
     storage.setItem(composeDraftStorageKey, JSON.stringify(draft));
   } catch {
-    // sessionStorage can be unavailable in private browsing or when full.
+    // localStorage can be unavailable in private browsing or when full.
   }
 }
 
