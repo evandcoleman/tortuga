@@ -242,7 +242,7 @@ export function DigestEmail({
       const link = part.value === 'portal' ? portalLink : nudgeRequestLink;
       return link ? (
         <Link key={index} href={link.url} style={nudgeLinkStyle}>
-          {link.label}
+          {part.label || link.label}
         </Link>
       ) : null;
     })

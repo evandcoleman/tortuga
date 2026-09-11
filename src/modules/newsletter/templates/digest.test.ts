@@ -173,6 +173,16 @@ describe('DigestEmail', () => {
     expect(html).toContain('>Make a request</a>.');
   });
 
+  it('renders a custom label for a portal nudge placeholder', async () => {
+    const html = await render(DigestEmail({
+      ...baseProps,
+      appearance: { nudge: { text: 'Explore {portal:Browse the library}.' } },
+      siteLinks: [{ kind: 'portal', label: 'Portal', url: 'https://portal.example' }],
+    }));
+    expect(html).toContain('href="https://portal.example"');
+    expect(html).toContain('>Browse the library</a>.');
+  });
+
   it('renders custom portal nudge text with one configured link', async () => {
     const html = await render(DigestEmail({
       ...baseProps,

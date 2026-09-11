@@ -209,13 +209,15 @@ export function NudgeEditor({ value, onChange }: NudgeEditorProps) {
         </label>
         <textarea
           value={value.text ?? ''}
-          placeholder="Browse {portal} or {request}."
+          placeholder="Browse {portal} or {request:Ask for something}."
           maxLength={300}
           rows={2}
           onChange={e => onChange({ ...value, text: e.target.value || undefined })}
           className="w-full rounded border border-line bg-surface px-2 py-1 text-[12.5px] text-fg placeholder:text-faint focus:outline-none focus:ring-1 focus:ring-accent resize-none"
         />
-        <p className="mt-1 text-[11.5px] text-faint">Use {'{portal}'} and {'{request}'} to place the links.</p>
+        <p className="mt-1 text-[11.5px] text-faint">
+          Use {'{portal}'} and {'{request}'} for links. Add your own link text with {'{portal:Browse the library}'}.
+        </p>
       </div>
     </div>
   );

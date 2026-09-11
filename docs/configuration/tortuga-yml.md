@@ -161,7 +161,7 @@ order, per-library display rules) via `AppearanceSchema`
 `libraries`, `item_display`, `header`, `footer`, and `nudge`. The admin UI's **Newsletter → Customize** editor
 is the primary way to author this; hand-writing it in YAML is supported but not
 covered field-by-field here. `nudge.text` accepts up to 300 characters and may
-use `{portal}` and `{request}` as placeholders for the configured site links.
+use `{portal}` and `{request}` as placeholders for the configured site links; add optional custom link text with syntax such as `{portal:Browse the library}`.
 Unset or blank text uses the default prose. Unset appearance means "use the
 `theme` preset with no overrides."
 
