@@ -35,6 +35,10 @@ export function itemKicker(item: EnrichedItem, timezone?: string, options?: Item
     bits.push('Series');
     if (typeof item.seasonNumber === 'number') bits.push(`Season ${item.seasonNumber}`);
     if (typeof item.episodeNumber === 'number') bits.push(`E${item.episodeNumber}`);
+    // Append episode title if it differs from showTitle and is non-empty
+    if (item.title && item.showTitle && item.title !== item.showTitle) {
+      bits.push(item.title);
+    }
   }
 
   if (item.mediaType === 'season' && typeof item.seasonNumber === 'number') {
@@ -77,5 +81,5 @@ export function truncate(s: string, n: number): string {
 }
 
 export function displayTitle(item: EnrichedItem): string {
-  return item.mediaType === 'season' && item.showTitle ? item.showTitle : item.title;
+  return (item.mediaType === 'season' || item.mediaType === 'episode') && item.showTitle ? item.showTitle : item.title;
 }

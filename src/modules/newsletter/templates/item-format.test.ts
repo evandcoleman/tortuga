@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatEpisodeRange, itemKicker, leavesLabel } from './item-format';
+import { formatEpisodeRange, itemKicker, leavesLabel, displayTitle } from './item-format';
 import type { EnrichedItem } from '../types';
 
 describe('itemKicker leaves option', () => {
@@ -77,5 +77,54 @@ describe('itemKicker episode handling', () => {
   });
   it('renders mixed runs as an E-prefixed list, not a dash range', () => {
     expect(itemKicker(ep({ mediaType: 'season', seasonNumber: 1, episodeCount: 4, episodeNumbers: [1, 2, 4, 5] }))).toBe('Season 1 · E1, E2, E4, E5');
+  });
+  it('appends episode title to kicker when it differs from showTitle', () => {
+    expect(itemKicker(ep({ 
+      mediaType: 'episode', 
+      showTitle: 'Breaking Bad', 
+      title: 'Ozymandias', 
+      seasonNumber: 5, 
+      episodeNumber: 14 
+    }))).toBe('Series · Season 5 · E14 · Ozymandias');
+  });
+  it('does not append episode title when it equals showTitle', () => {
+    expect(itemKicker(ep({ 
+      mediaType: 'episode', 
+      showTitle: 'Breaking Bad', 
+      title: 'Breaking Bad', 
+      seasonNumber: 5, 
+      episodeNumber: 14 
+    }))).toBe('Series · Season 5 · E14');
+  });
+  it('does not append episode title when it is empty', () => {
+    expect(itemKicker(ep({ 
+      mediaType: 'episode', 
+      showTitle: 'Breaking Bad', 
+      title: '', 
+      seasonNumber: 5, 
+      episodeNumber: 14 
+    }))).toBe('Series · Season 5 · E14');
+  });
+});
+
+describe('displayTitle', () => {
+  it('returns showTitle for episode when present', () => {
+    const item = ep({ mediaType: 'episode', title: 'Ep Title', showTitle: 'Show Name' });
+    expect(displayTitle(item)).toBe('Show Name');
+  });
+
+  it('returns showTitle for season when present', () => {
+    const item = ep({ mediaType: 'season', title: 'Season Title', showTitle: 'Show Name' });
+    expect(displayTitle(item)).toBe('Show Name');
+  });
+
+  it('returns title for episode without showTitle', () => {
+    const item = ep({ mediaType: 'episode', title: 'Ep Title' });
+    expect(displayTitle(item)).toBe('Ep Title');
+  });
+
+  it('returns title for movie', () => {
+    const item = ep({ mediaType: 'movie', title: 'Movie Title' });
+    expect(displayTitle(item)).toBe('Movie Title');
   });
 });
