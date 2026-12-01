@@ -10,7 +10,7 @@ via [Resend](https://resend.com) or [Mailgun](https://www.mailgun.com).
 
 - **Newsletter** — a scheduled digest of recently-added content, TMDB-enriched
   and filtered, with an optional AI-generated intro, a "leaving soon" section
-  (via [Maintainerr](https://github.com/jorenn92/Maintainerr)), and a
+  (via [Maintainerr](https://github.com/Maintainerr/Maintainerr)), and a
   permanent hosted web page per issue.
 - **Announcements** — one-off messages to some or all recipients, with a
   reusable template library and scheduled sends.
