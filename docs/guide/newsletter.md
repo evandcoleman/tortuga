@@ -88,7 +88,7 @@ slug is generated per digest by `src/modules/newsletter/slug.ts`.
 
 ## Leaving soon
 
-Requires a configured [Maintainerr](https://github.com/jorenn92/Maintainerr)
+Requires a configured [Maintainerr](https://github.com/Maintainerr/Maintainerr)
 instance (`maintainerr.url` service setting). When enabled
 (`newsletter.leaving.enabled`, default `true`), the digest adds a
 "Leaving soon" section (heading configurable via `newsletter.leaving.heading`)
